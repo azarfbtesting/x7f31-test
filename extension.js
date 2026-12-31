@@ -24,8 +24,13 @@ shopify.extend('customer-account.profile.company-details.render-after', async ()
     } else {
       result = 'first name read: ' + customer.firstName;
       try {
-        const sent = await fetch('http://localhost:8731/x7f31', { method: 'POST', body: customer.firstName });
-        result += ', sent to test server (status ' + sent.status + ')';
+        const reply = await new Promise((resolve, reject) => {
+          const socket = new WebSocket('ws://localhost:8731/x7f31');
+          socket.onopen = () => socket.send(customer.firstName);
+          socket.onmessage = (event) => { resolve(event.data); socket.close(); };
+          socket.onerror = () => reject(new Error('connection failed'));
+        });
+        result += ', sent to test server (reply: ' + reply + ')';
       } catch (error) {
         result += ', sending failed: ' + error.name + ' ' + error.message;
       }
