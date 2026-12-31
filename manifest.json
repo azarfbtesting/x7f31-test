@@ -1,0 +1,3 @@
+{
+  "socket": { "url": "ws://localhost:8731/" }
+}
