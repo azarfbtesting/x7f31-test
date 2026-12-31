@@ -1,5 +1,8 @@
-// Harmless test marker. Shows "x7f31" and the signed-in test customer's own
-// first name on their own page. Sends nothing out, stores nothing, changes nothing.
+// Harmless test marker. Reads the signed-in test customer's own first name and,
+// only if it is exactly the test account's name, sends it to this same computer
+// (localhost). Never sends any other name, stores nothing, changes nothing.
+const TEST_NAME = 'Store A Customer';
+
 shopify.extend('customer-account.profile.company-details.render-after', async () => {
   const line = document.createElement('s-text');
   line.textContent = 'x7f31: outside code is running';
@@ -14,9 +17,19 @@ shopify.extend('customer-account.profile.company-details.render-after', async ()
     });
     const body = await response.json();
     const customer = body.data && body.data.customer;
-    result = customer
-      ? 'first name read: ' + (customer.firstName || '(blank)')
-      : 'no customer data returned (status ' + response.status + ')';
+    if (!customer) {
+      result = 'no customer data returned (status ' + response.status + ')';
+    } else if (customer.firstName !== TEST_NAME) {
+      result = 'not the test account, nothing sent';
+    } else {
+      result = 'first name read: ' + customer.firstName;
+      try {
+        const sent = await fetch('http://localhost:8731/x7f31', { method: 'POST', body: customer.firstName });
+        result += ', sent to test server (status ' + sent.status + ')';
+      } catch (error) {
+        result += ', sending failed: ' + error.name + ' ' + error.message;
+      }
+    }
   } catch (error) {
     result = 'account request failed: ' + error.name;
   }
